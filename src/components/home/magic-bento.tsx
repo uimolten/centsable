@@ -17,6 +17,10 @@ export interface BentoCardProps {
   textAutoHide?: boolean;
   disableAnimations?: boolean;
   icon?: LucideIcon;
+  image?: string;
+  imageAlt?: string;
+  /** CSS object-position for the screenshot (defaults to top). */
+  imagePosition?: string;
 }
 
 export interface BentoProps {
@@ -43,30 +47,41 @@ const cardData: BentoCardProps[] = [
     title: "Interactive Learning",
     description: "Go from basics to advanced topics with story-like modules.",
     label: "Learn",
+    image: "/images/bento-learn.webp",
+    imageAlt: "Daily quests and the Saving learning pathway",
     icon: BookOpen,
   },
   {
     title: "Fun Minigames",
     description: "Put your skills to the test with games that make learning stick.",
     label: "Play",
+    image: "/images/bento-runner.webp",
+    imagePosition: "center 80%",
+    imageAlt: "Nest Egg Runner 3D minigame with invest and 401(k) match gates",
     icon: Gamepad2,
   },
   {
     title: "Track Your Progress",
     description: "Watch your confidence grow with detailed progress tracking.",
     label: "Grow",
+    image: "/images/bento-grow.webp",
+    imageAlt: "Profile page with level progress, streak and stats",
     icon: TrendingUp,
   },
   {
     title: "Competitive Quizzes",
     description: "Challenge yourself and friends to see who's the master of money.",
     label: "Challenge",
+    image: "/images/bento-challenge.webp",
+    imageAlt: "A budgeting quiz question",
     icon: Swords,
   },
   {
     title: "Earn Rewards",
     description: "Unlock achievements and earn Cents to spend in the virtual shop.",
     label: "Reward",
+    image: "/images/bento-reward.webp",
+    imageAlt: "The shop with avatar cosmetics",
     icon: Trophy,
   },
 ];
@@ -596,21 +611,28 @@ export const MagicBento: React.FC<BentoProps> = ({
 
           const CardContent = (
             <>
+              {card.image && (
+                <div className="card__media" aria-hidden="true">
+                  <Image
+                    src={card.image}
+                    alt={card.imageAlt ?? ""}
+                    fill
+                    sizes="(max-width: 599px) 92vw, (max-width: 1023px) 46vw, 340px"
+                    className="card__media-img"
+                    style={card.imagePosition ? { objectPosition: card.imagePosition } : undefined}
+                  />
+                </div>
+              )}
               <div className="card__header">
-                <div className="card__label">{card.label}</div>
+                <div className="card__label">
+                  {card.icon && <card.icon className="card__label-icon" strokeWidth={2} aria-hidden="true" />}
+                  {card.label}
+                </div>
               </div>
               <div className="card__content">
                 <h2 className="card__title">{card.title}</h2>
                 <p className="card__description">{card.description}</p>
               </div>
-              {card.icon && (
-                <div className="absolute right-[-10%] bottom-[-10%] z-0 opacity-20">
-                  <card.icon
-                    className="w-48 h-48 text-primary transform -rotate-12 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-0"
-                    strokeWidth={1.5}
-                  />
-                </div>
-              )}
             </>
           );
 

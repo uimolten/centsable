@@ -6,6 +6,7 @@
  * - updateUsername - A function that validates a new username for profanity and updates it in Firestore.
  */
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { adminDb } from "@/lib/firebase-admin";
@@ -32,8 +33,11 @@ const profanityCheckTool = ai.defineTool(
     }
 );
 
-export async function updateUsername(input: UpdateUsernameInput): Promise<UpdateUsernameOutput> {
-  return updateUsernameFlow(input);
+export async function updateUsername(input: Authed<UpdateUsernameInput>): Promise<UpdateUsernameOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, message: NOT_SIGNED_IN_MESSAGE };
+  return updateUsernameFlow({ ...rest, userId });
 }
 
 const updateUsernameFlow = ai.defineFlow(

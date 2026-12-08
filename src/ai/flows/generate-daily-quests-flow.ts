@@ -1,6 +1,7 @@
 
 'use server';
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { adminDb } from "@/lib/firebase-admin";
@@ -51,8 +52,10 @@ const GenerateDailyQuestsOutputSchema = z.object({
 });
 type GenerateDailyQuestsOutput = z.infer<typeof GenerateDailyQuestsOutputSchema>;
 
-export async function generateDailyQuests(input: GenerateDailyQuestsInput): Promise<GenerateDailyQuestsOutput> {
-  return generateDailyQuestsFlow(input);
+export async function generateDailyQuests(input: Authed<GenerateDailyQuestsInput>): Promise<GenerateDailyQuestsOutput> {
+  const userId = await verifyCaller(input.idToken);
+  if (!userId) return { success: false, questsGenerated: 0 };
+  return generateDailyQuestsFlow({ userId });
 }
 
 const generateDailyQuestsFlow = ai.defineFlow(

@@ -14,23 +14,8 @@ export const UpdateUsernameOutputSchema = z.object({
 export type UpdateUsernameOutput = z.infer<typeof UpdateUsernameOutputSchema>;
 
 
-export const SaveProgressInputSchema = z.object({
-    userId: z.string(),
-    lessonId: z.string(),
-    xpGained: z.number(),
-    centsGained: z.number(),
-});
-export type SaveProgressInput = z.infer<typeof SaveProgressInputSchema>;
-
-export const SaveProgressOutputSchema = z.object({
-    success: z.boolean(),
-    message: z.string().optional(),
-});
-export type SaveProgressOutput = z.infer<typeof SaveProgressOutputSchema>;
-
-
 export const AddXpInputSchema = z.object({
-  userId: z.string().describe('The UID of the user to grant XP to.'),
+  userId: z.string().describe('The verified UID of the user to grant XP to (set on the server).'),
   amount: z.number().int().positive().describe('The amount of XP to add.'),
   cents: z.number().int().optional().describe('The amount of cents to add.'),
   lessonId: z.string().optional().describe('The optional ID of the lesson completed.'),

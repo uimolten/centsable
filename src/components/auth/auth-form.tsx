@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -88,7 +89,7 @@ export function AuthForm() {
 
   const handleSuccessfulLogin = async (user: any) => {
     if (user && refreshUserData) {
-      await updateQuestProgress({ userId: user.uid, actionType: 'login' });
+      await callAuthed(updateQuestProgress, { actionType: 'login' });
       await refreshUserData();
     }
     router.push("/learn");

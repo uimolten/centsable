@@ -4,27 +4,26 @@
  * @fileOverview A server-side flow for awarding XP and Cents based on minigame performance, with a global daily rate limit.
  */
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { AwardGameRewardsInputSchema, AwardGameRewardsOutputSchema, AwardGameRewardsInput, AwardGameRewardsOutput } from '@/types/actions';
 import type { UserData } from '@/types/user';
-import { toZonedTime } from 'date-fns-tz';
-import { startOfDay, isBefore, subDays } from 'date-fns';
+import {
+  REWARD_THRESHOLDS,
+  MAX_PLAUSIBLE_SCORES,
+  REWARD_LIMIT,
+  XP_AWARD,
+  CENTS_AWARD,
+  countClaimsSinceReset,
+} from '@/lib/minigame-rewards';
 
-const REWARD_THRESHOLDS: Record<string, number> = {
-  'credit-swipe': 1250,
-  'budget-busters': 1000,
-  'savings-sorter': 2000,
-};
-
-const REWARD_LIMIT = 2;
-const PACIFIC_TIMEZONE = 'America/Los_Angeles';
-const XP_AWARD = 50;
-const CENTS_AWARD = 10;
-
-export async function awardGameRewards(input: AwardGameRewardsInput): Promise<AwardGameRewardsOutput> {
-  return awardGameRewardsFlow(input);
+export async function awardGameRewards(input: Authed<AwardGameRewardsInput>): Promise<AwardGameRewardsOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, xpAwarded: 0, centsAwarded: 0, message: NOT_SIGNED_IN_MESSAGE };
+  return awardGameRewardsFlow({ ...rest, userId });
 }
 
 const awardGameRewardsFlow = ai.defineFlow(
@@ -35,6 +34,11 @@ const awardGameRewardsFlow = ai.defineFlow(
   },
   async ({ userId, gameId, score }) => {
     
+    const maxScore = MAX_PLAUSIBLE_SCORES[gameId] ?? Infinity;
+    if (!Number.isFinite(score) || score < 0 || score > maxScore) {
+        return { success: false, xpAwarded: 0, centsAwarded: 0, message: "Invalid score." };
+    }
+
     const scoreThreshold = REWARD_THRESHOLDS[gameId] ?? Infinity;
     if (score < scoreThreshold) {
         return { success: false, xpAwarded: 0, centsAwarded: 0, message: "Score did not meet threshold for reward." };
@@ -52,20 +56,10 @@ const awardGameRewardsFlow = ai.defineFlow(
             const userData = userDoc.data() as UserData;
             const rewardHistory = (userData.dailyRewardClaims ?? []).map(t => t.toDate());
 
-            // --- Daily Reset Logic ---
-            const nowInPacific = toZonedTime(new Date(), PACIFIC_TIMEZONE);
-            
-            let lastResetTime = startOfDay(nowInPacific);
-            lastResetTime.setHours(5);
+            // Shared daily pool across ALL minigames, reset at 5 AM Pacific.
+            const recentRewardCount = countClaimsSinceReset(rewardHistory);
 
-            if (isBefore(nowInPacific, lastResetTime)) {
-                // If it's before 5 AM today, the reset time was 5 AM yesterday.
-                lastResetTime = subDays(lastResetTime, 1);
-            }
-            
-            const recentRewards = rewardHistory.filter(ts => isBefore(lastResetTime, toZonedTime(ts, PACIFIC_TIMEZONE)));
-            
-            if (recentRewards.length >= REWARD_LIMIT) {
+            if (recentRewardCount >= REWARD_LIMIT) {
               return { success: false, xpAwarded: 0, centsAwarded: 0, message: 'Daily reward limit reached.' };
             }
 

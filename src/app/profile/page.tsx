@@ -2,6 +2,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { Flame, GraduationCap, Coins } from "lucide-react";
 import { UserData } from "@/types/user";
 import { updateQuestProgress } from "@/ai/flows/update-quest-progress-flow";
 import { LEVEL_THRESHOLDS } from "@/lib/level-config";
+import { getAppDayKey, getDisplayStreak } from "@/lib/streak";
 
 export default function ProfilePage() {
   const { user, userData: authUserData, loading: authLoading, refreshUserData } = useAuth();
@@ -37,7 +39,7 @@ export default function ProfilePage() {
   const handleUpdateUser = async () => {
     await refreshUserData?.();
     if(user){
-      await updateQuestProgress({ userId: user.uid, actionType: 'update_profile' });
+      await callAuthed(updateQuestProgress, { actionType: 'update_profile' });
       await refreshUserData?.();
     }
   };
@@ -94,7 +96,7 @@ export default function ProfilePage() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard icon={Flame} value={userData.streak} label="Day Streak" />
+        <StatCard icon={Flame} value={getDisplayStreak(userData, getAppDayKey()).streak} label="Day Streak" />
         <StatCard icon={Coins} value={userData.cents} label="Cents Balance" />
         <StatCard icon={GraduationCap} value={userData.lessonsCompleted} label="Lessons Completed" />
       </div>

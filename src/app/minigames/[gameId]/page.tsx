@@ -11,11 +11,20 @@ import React, { useCallback } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BudgetBustersGame } from '@/app/minigames/budget-busters-game';
 import CreditSwipeGame from '@/app/minigames/credit-swipe/page';
+import dynamic from 'next/dynamic';
+import { DiversifyDashGame } from '@/components/minigames/diversify-dash/diversify-dash-game';
+
+// The 3D game pulls in three.js, so only load it when someone actually plays it.
+const NestEggRunnerGame = dynamic(
+  () => import('@/components/minigames/nest-egg-runner/nest-egg-runner-game').then(m => m.NestEggRunnerGame),
+  { ssr: false, loading: () => <Skeleton className="h-96 w-full" /> }
+);
 
 // Memoize the game components to prevent re-renders on auth state changes
 const MemoizedBudgetBusters = React.memo(BudgetBustersGame);
 const MemoizedSavingsSorter = React.memo(SavingsSorterGame);
 const MemoizedCreditSwipe = React.memo(CreditSwipeGame);
+const MemoizedDiversifyDash = React.memo(DiversifyDashGame);
 
 
 export default function MinigamePage() {
@@ -36,6 +45,10 @@ export default function MinigamePage() {
         return <MemoizedBudgetBusters userId={user.uid} />;
       case 'credit-swipe':
         return <MemoizedCreditSwipe />;
+      case 'diversify-dash':
+        return <MemoizedDiversifyDash />;
+      case 'nest-egg-runner':
+        return <NestEggRunnerGame />;
       default:
         return (
           <div className="text-center">

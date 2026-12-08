@@ -10,7 +10,6 @@ import { motion } from 'framer-motion';
 import BlurText from '@/components/ui/blur-text';
 import { useAuth } from '@/hooks/use-auth';
 import { useEffect } from 'react';
-import { resetAllUsersProgress } from '@/ai/flows/reset-all-users-progress-flow';
 import { useToast } from '@/hooks/use-toast';
 
 export default function Home() {

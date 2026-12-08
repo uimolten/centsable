@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,28 +5,62 @@ service cloud.firestore {
 
     // --- Helper Functions for Security Logic ---
     function isAuthenticated() {
-      // Checks if a user is logged in.
       return request.auth != null;
     }
 
     function isOwner(userId) {
-      // Checks if the logged-in user's ID matches the ID of the document they are trying to access.
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // --- User Data (/users collection and subcollections) ---
-    // This rule allows a user to read and write to their own document and all subcollections.
-    // All other access is denied because server-side operations use the Admin SDK and bypass these rules.
-    match /users/{userId}/{documents=**} {
-      allow read, write: if isOwner(userId);
+    function isNullOrStringUpTo(value, maxLength) {
+      return value == null || (value is string && value.size() <= maxLength);
     }
-    
-    // --- Public Content (e.g., lessons) ---
-    // This allows any logged-in user to read lessons.
-    // Writes are denied from the client-side. They must be done via a secure server flow.
-    match /lessons/{lessonId} {
-        allow read: if isAuthenticated();
+
+    // The only document a browser may write: a brand-new user's starting profile,
+    // created once at sign-up (src/components/auth/auth-form.tsx). Every field
+    // must hold its starting value, so nobody can sign up as an admin or with XP or cents.
+    function isValidNewUser() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'email', 'displayName', 'photoURL', 'role', 'xp', 'level', 'cents',
+          'streak', 'lessonsCompleted', 'achievements', 'completedLessons', 'createdAt'
+        ])
+        && data.keys().hasAll(['role', 'xp', 'level', 'cents', 'createdAt'])
+        && data.role == 'user'
+        && data.xp == 0
+        && data.level == 1
+        && data.cents == 0
+        && data.get('streak', 0) == 0
+        && data.get('lessonsCompleted', 0) == 0
+        && data.get('achievements', []) == []
+        && data.get('completedLessons', []) == []
+        && data.createdAt == request.time
+        && isNullOrStringUpTo(data.get('email', null), 320)
+        && isNullOrStringUpTo(data.get('displayName', null), 100)
+        && isNullOrStringUpTo(data.get('photoURL', null), 2048);
+    }
+
+    // --- User Data ---
+    // Users can read their own profile and quests. After sign-up, every change
+    // (XP, cents, level, streak, purchases, quests, username) goes through server
+    // actions, which use the Admin SDK and bypass these rules. So clients get
+    // no update or delete access.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidNewUser();
+      allow update, delete: if false;
+
+      match /{document=**} {
+        allow read: if isOwner(userId);
         allow write: if false;
+      }
+    }
+
+    // --- Public Content (e.g., lessons) ---
+    // Any logged-in user can read lessons. Writes must go through the server.
+    match /lessons/{lessonId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
   }
 }

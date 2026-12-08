@@ -4,6 +4,7 @@
  * @fileOverview A debug flow to check a user's admin status without throwing errors.
  */
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { adminDb } from "@/lib/firebase-admin";
@@ -24,8 +25,11 @@ const DebugAdminStatusOutputSchema = z.object({
 });
 export type DebugAdminStatusOutput = z.infer<typeof DebugAdminStatusOutputSchema>;
 
-export async function debugAdminStatus(input: DebugAdminStatusInput): Promise<DebugAdminStatusOutput> {
-  return debugAdminStatusFlow(input);
+// Reports only on the caller's own account, identified from their ID token.
+export async function debugAdminStatus(input: Authed<DebugAdminStatusInput>): Promise<DebugAdminStatusOutput> {
+  const userId = await verifyCaller(input.idToken);
+  if (!userId) return { status: 'Error', message: NOT_SIGNED_IN_MESSAGE };
+  return debugAdminStatusFlow({ userId });
 }
 
 const debugAdminStatusFlow = ai.defineFlow(

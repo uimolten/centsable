@@ -3,7 +3,6 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
-import { LayoutDashboard, LogOut, User as UserIcon, Coins, Gem } from 'lucide-react';
+import { LayoutDashboard, LogOut, User as UserIcon, Coins, Gem, ShoppingBag } from 'lucide-react';
+import { CosmeticAvatar, StreakBadge } from './cosmetics/cosmetics';
 import { Card } from './ui/card';
 import { LEVEL_THRESHOLDS } from '@/lib/level-config';
 import { Progress } from './ui/progress';
@@ -74,13 +74,22 @@ export function UserNav() {
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Card id="streak-display" className="hidden xl:flex items-center p-2 px-3 bg-card/50 border-border/20 cursor-default">
+              <StreakBadge userData={userData} />
+            </Card>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Day streak{(userData.streakFreezes ?? 0) > 0 ? ` · ${userData.streakFreezes} Streak Freeze${userData.streakFreezes === 1 ? '' : 's'}` : ''}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={user.photoURL ?? ''} alt={user.displayName ?? 'User'} />
-              <AvatarFallback>{user.email?.[0].toUpperCase()}</AvatarFallback>
-            </Avatar>
+          <Button variant="ghost" className="relative h-11 w-11 rounded-full p-0" aria-label="Open account menu">
+            <CosmeticAvatar equipped={userData.equipped} photoURL={user.photoURL} name={userData.displayName} size="sm" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -96,6 +105,9 @@ export function UserNav() {
           <DropdownMenuGroup>
             <DropdownMenuItem asChild>
               <Link href="/profile"><UserIcon className="mr-2 h-4 w-4" />Profile</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/shop"><ShoppingBag className="mr-2 h-4 w-4" />Shop</Link>
             </DropdownMenuItem>
             {isAdmin && (
               <DropdownMenuItem asChild>
