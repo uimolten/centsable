@@ -13,7 +13,7 @@
     "test": "jest"
   },
   "engines": {
-    "node": "20"
+    "node": "26.x"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.13.0",
