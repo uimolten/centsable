@@ -1,5 +1,6 @@
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -22,15 +23,15 @@ export function useMinigameCompletion(gameId: string) {
   return useCallback(async (summary: GameSummary) => {
     if (!uid) return;
     try {
-      await saveGameSummary({ userId: uid, gameId, summaryData: summary });
+      await callAuthed(saveGameSummary, { gameId, summaryData: summary });
 
-      const quests = [updateQuestProgress({ userId: uid, actionType: 'play_minigame_round' })];
+      const quests = [callAuthed(updateQuestProgress, { actionType: 'play_minigame_round' })];
       if (summary.isNewHighScore) {
-        quests.push(updateQuestProgress({ userId: uid, actionType: 'beat_high_score' }));
+        quests.push(callAuthed(updateQuestProgress, { actionType: 'beat_high_score' }));
       }
 
       const [reward] = await Promise.all([
-        awardGameRewards({ userId: uid, gameId, score: summary.score }),
+        callAuthed(awardGameRewards, { gameId, score: summary.score }),
         ...quests,
       ]);
 

@@ -4,6 +4,7 @@
  * Prices and rules come from the server-side catalog, never from the client.
  */
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -32,12 +33,18 @@ const EquipInputSchema = z.object({
 });
 export type EquipShopItemInput = z.infer<typeof EquipInputSchema>;
 
-export async function purchaseShopItem(input: PurchaseShopItemInput): Promise<ShopOutput> {
-  return purchaseShopItemFlow(input);
+export async function purchaseShopItem(input: Authed<PurchaseShopItemInput>): Promise<ShopOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, message: NOT_SIGNED_IN_MESSAGE };
+  return purchaseShopItemFlow({ ...rest, userId });
 }
 
-export async function equipShopItem(input: EquipShopItemInput): Promise<ShopOutput> {
-  return equipShopItemFlow(input);
+export async function equipShopItem(input: Authed<EquipShopItemInput>): Promise<ShopOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, message: NOT_SIGNED_IN_MESSAGE };
+  return equipShopItemFlow({ ...rest, userId });
 }
 
 const purchaseShopItemFlow = ai.defineFlow(

@@ -2,6 +2,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -37,7 +38,7 @@ export default function ProfilePage() {
   const handleUpdateUser = async () => {
     await refreshUserData?.();
     if(user){
-      await updateQuestProgress({ userId: user.uid, actionType: 'update_profile' });
+      await callAuthed(updateQuestProgress, { actionType: 'update_profile' });
       await refreshUserData?.();
     }
   };

@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -194,16 +195,16 @@ export function BudgetBustersGame({ userId }: { userId: string }) {
     }
     
     if(userId) {
-       await saveGameSummary({ userId, gameId: 'budget-busters', summaryData });
-       const rewardResult = await awardGameRewards({ userId, gameId: 'budget-busters', score: finalScore });
+       await callAuthed(saveGameSummary, { gameId: 'budget-busters', summaryData });
+       const rewardResult = await callAuthed(awardGameRewards, { gameId: 'budget-busters', score: finalScore });
        
        if (rewardResult.success) {
            triggerRewardAnimation({ xp: rewardResult.xpAwarded, cents: rewardResult.centsAwarded });
        }
        
-       const questPromises = [updateQuestProgress({ userId: userId, actionType: 'play_minigame_round' })];
+       const questPromises = [callAuthed(updateQuestProgress, { actionType: 'play_minigame_round' })];
        if (newHighScoreAchieved) {
-         questPromises.push(updateQuestProgress({ userId: userId, actionType: 'beat_high_score' }));
+         questPromises.push(callAuthed(updateQuestProgress, { actionType: 'beat_high_score' }));
        }
        await Promise.all(questPromises);
 

@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { shuffle } from 'lodash';
@@ -134,15 +135,15 @@ export function SavingsSorterGame() {
     };
 
     if (user?.uid) {
-        await saveGameSummary({ userId: user.uid, gameId: 'savings-sorter', summaryData });
+        await callAuthed(saveGameSummary, { gameId: 'savings-sorter', summaryData });
        
-        const questUpdates = [updateQuestProgress({ userId: user.uid, actionType: 'play_minigame_round'})];
+        const questUpdates = [callAuthed(updateQuestProgress, { actionType: 'play_minigame_round'})];
         if (isNewHighScore) {
-            questUpdates.push(updateQuestProgress({ userId: user.uid, actionType: 'beat_high_score'}));
+            questUpdates.push(callAuthed(updateQuestProgress, { actionType: 'beat_high_score'}));
         }
         await Promise.all(questUpdates);
        
-        const rewardResult = await awardGameRewards({ userId: user.uid, gameId: 'savings-sorter', score: finalScore });
+        const rewardResult = await callAuthed(awardGameRewards, { gameId: 'savings-sorter', score: finalScore });
        
         if (rewardResult.success) {
             triggerRewardAnimation({ xp: rewardResult.xpAwarded, cents: rewardResult.centsAwarded });

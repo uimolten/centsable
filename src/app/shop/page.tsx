@@ -1,5 +1,6 @@
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -104,7 +105,7 @@ export default function ShopPage() {
     setConfirming(null);
     setBusyId(item.id);
     try {
-      const result = await purchaseShopItem({ userId: user.uid, itemId: item.id });
+      const result = await callAuthed(purchaseShopItem, { itemId: item.id });
       if (result.success) {
         playCorrectSound();
         setPreviewing(null);
@@ -125,7 +126,7 @@ export default function ShopPage() {
     setBusyId(item.id);
     const isEquipped = equipped[item.slot] === item.id;
     try {
-      const result = await equipShopItem({ userId: user.uid, slot: item.slot, itemId: isEquipped ? null : item.id });
+      const result = await callAuthed(equipShopItem, { slot: item.slot, itemId: isEquipped ? null : item.id });
       if (!result.success) toast({ variant: 'destructive', title: 'Hmm', description: result.message });
     } catch {
       toast({ variant: 'destructive', title: 'Something went wrong', description: 'Please try again.' });

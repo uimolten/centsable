@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 import { shuffle } from 'lodash';
@@ -161,8 +162,8 @@ export default function CreditSwipeGame() {
         setSummaryViewType('last');
 
         if (user?.uid) {
-           await saveGameSummary({ userId: user.uid, gameId: 'credit-swipe', summaryData });
-           const rewardResult = await awardGameRewards({ userId: user.uid, gameId: 'credit-swipe', score });
+           await callAuthed(saveGameSummary, { gameId: 'credit-swipe', summaryData });
+           const rewardResult = await callAuthed(awardGameRewards, { gameId: 'credit-swipe', score });
            
            if (rewardResult.success) {
              triggerRewardAnimation({ xp: rewardResult.xpAwarded, cents: rewardResult.centsAwarded });
@@ -170,9 +171,9 @@ export default function CreditSwipeGame() {
              toast({ variant: 'default', title: 'No Reward This Time', description: rewardResult.message });
            }
            
-           const questUpdates = [updateQuestProgress({ userId: user.uid, actionType: 'play_minigame_round'})];
+           const questUpdates = [callAuthed(updateQuestProgress, { actionType: 'play_minigame_round'})];
            if(isNewHighScore) {
-                questUpdates.push(updateQuestProgress({ userId: user.uid, actionType: 'beat_high_score'}));
+                questUpdates.push(callAuthed(updateQuestProgress, { actionType: 'beat_high_score'}));
            }
            await Promise.all(questUpdates);
 

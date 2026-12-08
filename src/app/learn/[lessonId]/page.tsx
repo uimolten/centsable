@@ -2,6 +2,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
@@ -13,50 +14,7 @@ import { addXp } from '@/ai/flows/add-xp-flow';
 import { updateQuestProgress } from '@/ai/flows/update-quest-progress-flow';
 import { playCorrectSound, playIncorrectSound, playClickSound } from '@/lib/audio-utils';
 
-import { lessonSaving1 } from '@/data/lesson-saving-1';
-import { lessonSaving2 } from '@/data/lesson-saving-2';
-import { lessonSaving3 } from '@/data/lesson-saving-3';
-import { lessonSaving4 } from '@/data/lesson-saving-4';
-import { lessonBudgeting1 } from '@/data/lesson-budgeting-1';
-import { lessonBudgeting2 } from '@/data/lesson-budgeting-2';
-import { lessonBudgeting3 } from '@/data/lesson-budgeting-3';
-import { lessonBudgeting4 } from '@/data/lesson-budgeting-4';
-import { lessonBudgetingPractice1 } from '@/data/lesson-budgeting-practice-1';
-import { lessonBudgetingPractice2 } from '@/data/lesson-budgeting-practice-2';
-import { lessonBudgetingQuiz } from '@/data/lesson-budgeting-quiz';
-import { lessonCredit1 } from '@/data/lesson-credit-1';
-import { lessonCredit2 } from '@/data/lesson-credit-2';
-import { lessonCredit3 } from '@/data/lesson-credit-3';
-import { lessonCredit4 } from '@/data/lesson-credit-4';
-import { lessonCredit5 } from '@/data/lesson-credit-5';
-import { lessonCreditPractice1 } from '@/data/lesson-credit-practice-1';
-import { lessonCreditPractice2 } from '@/data/lesson-credit-practice-2';
-import { lessonCreditQuiz } from '@/data/lesson-credit-quiz';
-import { lessonInvesting1 } from '@/data/lesson-investing-1';
-import { lessonInvesting2 } from '@/data/lesson-investing-2';
-import { lessonInvesting3 } from '@/data/lesson-investing-3';
-import { lessonInvesting4 } from '@/data/lesson-investing-4';
-import { lessonInvesting5 } from '@/data/lesson-investing-5';
-import { lessonInvestingQuiz } from '@/data/lesson-investing-quiz';
-import { lessonTaxes1 } from '@/data/lesson-taxes-1';
-import { lessonTaxes2 } from '@/data/lesson-taxes-2';
-import { lessonTaxes3 } from '@/data/lesson-taxes-3';
-import { lessonTaxes4 } from '@/data/lesson-taxes-4';
-import { lessonTaxesPractice1 } from '@/data/lesson-taxes-practice-1';
-import { lessonTaxesPractice2 } from '@/data/lesson-taxes-practice-2';
-import { lessonTaxesQuiz } from '@/data/lesson-taxes-quiz';
-import { lessonRetirement1 } from '@/data/lesson-retirement-1';
-import { lessonRetirement2 } from '@/data/lesson-retirement-2';
-import { lessonRetirement3 } from '@/data/lesson-retirement-3';
-import { lessonRetirement4 } from '@/data/lesson-retirement-4';
-import { lessonRetirementPractice1 } from '@/data/lesson-retirement-practice-1';
-import { lessonRetirementQuiz1 } from '@/data/lesson-retirement-quiz-1';
-import { lessonInsurance1 } from '@/data/lesson-insurance-1';
-import { lessonInsurance2 } from '@/data/lesson-insurance-2';
-import { lessonInsurance3 } from '@/data/lesson-insurance-3';
-import { lessonInsurance4 } from '@/data/lesson-insurance-4';
-import { lessonInsurancePractice1 } from '@/data/lesson-insurance-practice-1';
-import { lessonInsuranceQuiz1 } from '@/data/lesson-insurance-quiz-1';
+import { getLessonData, ACCURACY_BONUS_XP } from '@/data/lessons';
 import { LessonContainer } from '@/components/lesson/lesson-container';
 import { IntroCard } from '@/components/lesson/intro-card';
 import { MultipleChoice } from '@/components/lesson/multiple-choice';
@@ -76,68 +34,6 @@ import { useToast } from '@/hooks/use-toast';
 // This is the extended type for the component's state
 type SortItem = BaseSortItem & { location: 'pool' | 'box1' | 'box2' };
 
-const getLessonData = (lessonId: string): Lesson | null => {
-  // Savings
-  if (lessonId === 's1') return lessonSaving1;
-  if (lessonId === 's2') return lessonSaving2;
-  if (lessonId === 's3') return lessonSaving3;
-  if (lessonId === 's4') return lessonSaving4;
-  
-  // Budgeting
-  if (lessonId === 'b1') return lessonBudgeting1;
-  if (lessonId === 'b2') return lessonBudgeting2;
-  if (lessonId === 'b3') return lessonBudgeting3;
-  if (lessonId === 'b4') return lessonBudgeting4;
-  if (lessonId === 'bp1') return lessonBudgetingPractice1;
-  if (lessonId === 'bp2') return lessonBudgetingPractice2;
-  if (lessonId === 'bq1') return lessonBudgetingQuiz;
-
-  // Credit
-  if (lessonId === 'c1') return lessonCredit1;
-  if (lessonId === 'c2') return lessonCredit2;
-  if (lessonId === 'cp1') return lessonCreditPractice1;
-  if (lessonId === 'c3') return lessonCredit3;
-  if (lessonId === 'c4') return lessonCredit4;
-  if (lessonId === 'cp2') return lessonCreditPractice2;
-  if (lessonId === 'c5') return lessonCredit5;
-  if (lessonId === 'cq1') return lessonCreditQuiz;
-
-  // Investing
-  if (lessonId === 'i1') return lessonInvesting1;
-  if (lessonId === 'i2') return lessonInvesting2;
-  if (lessonId === 'i3') return lessonInvesting3;
-  if (lessonId === 'i4') return lessonInvesting4;
-  if (lessonId === 'i5') return lessonInvesting5;
-  if (lessonId === 'iq1') return lessonInvestingQuiz;
-
-  // Taxes
-  if (lessonId === 't1') return lessonTaxes1;
-  if (lessonId === 't2') return lessonTaxes2;
-  if (lessonId === 't3') return lessonTaxes3;
-  if (lessonId === 't4') return lessonTaxes4;
-  if (lessonId === 'tp1') return lessonTaxesPractice1;
-  if (lessonId === 'tp2') return lessonTaxesPractice2;
-  if (lessonId === 'tq1') return lessonTaxesQuiz;
-
-  // Retirement
-  if (lessonId === 'r1') return lessonRetirement1;
-  if (lessonId === 'r2') return lessonRetirement2;
-  if (lessonId === 'r3') return lessonRetirement3;
-  if (lessonId === 'r4') return lessonRetirement4;
-  if (lessonId === 'rp1') return lessonRetirementPractice1;
-  if (lessonId === 'rq1') return lessonRetirementQuiz1;
-
-  // Insurance
-  if (lessonId === 'ui1') return lessonInsurance1;
-  if (lessonId === 'ui2') return lessonInsurance2;
-  if (lessonId === 'ui3') return lessonInsurance3;
-  if (lessonId === 'ui4') return lessonInsurance4;
-  if (lessonId === 'uip1') return lessonInsurancePractice1;
-  if (lessonId === 'uiq1') return lessonInsuranceQuiz1;
-
-
-  return null;
-};
 
 const isAnswerSimilar = (userAnswer: string, correctAnswer: string): boolean => {
   const formattedUserAnswer = userAnswer.trim().toLowerCase();
@@ -220,7 +116,7 @@ export default function LessonPage() {
     const loadedLesson = getLessonData(lessonId);
     if (loadedLesson) {
       if (user && refreshUserData && initialCompletionState === false) {
-        updateQuestProgress({ userId: user.uid, actionType: 'start_new_lesson' }).then(() => {
+        callAuthed(updateQuestProgress, { actionType: 'start_new_lesson' }).then(() => {
             refreshUserData?.();
         });
       }
@@ -280,7 +176,6 @@ export default function LessonPage() {
     if (initialCompletionState === false) {
         const isPractice = lesson.title.toLowerCase().includes('practice');
         const isQuiz = lesson.title.toLowerCase().includes('quiz');
-        const lastStep = lesson.modules.slice(-1)[0].steps.slice(-1)[0] as CompleteStep;
 
         // Determine quest action type
         let actionType: 'complete_practice_session' | 'complete_unit' | undefined;
@@ -292,20 +187,18 @@ export default function LessonPage() {
 
         // Calculate accuracy for bonus XP
         const accuracy = interactiveStepsCount > 0 ? 1 - (totalIncorrectAttempts / interactiveStepsCount) : 1;
-        const calculatedBonusXp = accuracy >= 0.9 ? 5 : 0;
-        setBonusXp(calculatedBonusXp); // Set state for UI
-        const totalXp = lastStep.rewards.xp + calculatedBonusXp;
+        const earnedAccuracyBonus = accuracy >= 0.9;
+        setBonusXp(earnedAccuracyBonus ? ACCURACY_BONUS_XP : 0); // Set state for UI
 
         try {
-            const addXpPromise = addXp({
-                userId: user.uid,
-                amount: totalXp,
-                cents: lastStep.rewards.coins,
+            // The server decides the XP and cents from the lesson data.
+            const addXpPromise = callAuthed(addXp, {
                 lessonId: lessonId,
+                accuracyBonus: earnedAccuracyBonus,
             });
 
             const questUpdatePromise = actionType 
-                ? updateQuestProgress({ userId: user.uid, actionType })
+                ? callAuthed(updateQuestProgress, { actionType })
                 : Promise.resolve();
             
             const [xpResult] = await Promise.all([addXpPromise, questUpdatePromise]);
@@ -400,12 +293,12 @@ export default function LessonPage() {
     const questPromises = [];
     
     // Always update for generic step completion
-    questPromises.push(updateQuestProgress({ userId: user.uid, actionType: 'complete_lesson_step' }));
+    questPromises.push(callAuthed(updateQuestProgress, { actionType: 'complete_lesson_step' }));
     
     // Check if the current lesson is a quiz for the specific quiz quest
     const isQuiz = lesson?.title.toLowerCase().includes('quiz');
     if (isQuiz) {
-        questPromises.push(updateQuestProgress({ userId: user.uid, actionType: 'complete_quiz_question' }));
+        questPromises.push(callAuthed(updateQuestProgress, { actionType: 'complete_quiz_question' }));
     }
 
     await Promise.all(questPromises);
@@ -464,7 +357,7 @@ export default function LessonPage() {
     if (currentStep?.type === 'goal-builder') {
         const step = currentStep as GoalBuilderStep;
         if (user && refreshUserData && step.storageKey === 'item') { // Assume goal creation quest updates on first step
-            updateQuestProgress({ userId: user.uid, actionType: 'create_goal' }).then(() => refreshUserData());
+            callAuthed(updateQuestProgress, { actionType: 'create_goal' }).then(() => refreshUserData());
         }
         setGoalData(prev => ({...prev, [step.storageKey]: userAnswers[0]}));
         goToNextStep();

@@ -10,10 +10,30 @@ import { FieldValue } from "firebase-admin/firestore";
 import { LEVEL_THRESHOLDS } from '@/lib/level-config';
 import type { UserData } from '@/types/user';
 import { applyActivity, getAppDayKey } from '@/lib/streak';
-import { AddXpInputSchema, AddXpOutputSchema, type AddXpInput, type AddXpOutput } from '@/types/actions';
+import { AddXpInputSchema, AddXpOutputSchema, type AddXpOutput } from '@/types/actions';
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE } from '@/lib/server-auth';
+import { getLessonRewards, ACCURACY_BONUS_XP } from '@/data/lessons';
 
-export async function addXp(input: AddXpInput): Promise<AddXpOutput> {
-  return addXpFlow(input);
+export interface CompleteLessonInput {
+  idToken: string;
+  lessonId: string;
+  /** The player finished with at least 90% accuracy. Worth a small, fixed bonus. */
+  accuracyBonus?: boolean;
+}
+
+/**
+ * Grants a lesson's XP and cents the first time the caller completes it.
+ * The amounts come from the server-side lesson data, never from the browser.
+ */
+export async function addXp(input: CompleteLessonInput): Promise<AddXpOutput> {
+  const userId = await verifyCaller(input.idToken);
+  if (!userId) return { success: false, leveledUp: false, message: NOT_SIGNED_IN_MESSAGE };
+
+  const rewards = typeof input.lessonId === 'string' ? getLessonRewards(input.lessonId) : null;
+  if (!rewards) return { success: false, leveledUp: false, message: 'Unknown lesson.' };
+
+  const amount = rewards.xp + (input.accuracyBonus === true ? ACCURACY_BONUS_XP : 0);
+  return addXpFlow({ userId, amount: Math.max(1, amount), cents: rewards.cents, lessonId: input.lessonId });
 }
 
 const addXpFlow = ai.defineFlow(

@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { AuthProvider } from '@/context/auth-provider';
 import { useAuth } from '@/hooks/use-auth';
 import { Header } from '@/components/layout/header';
@@ -27,7 +28,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     const visitedPagesKey = `visited_pages_${user.uid}`;
     
     const triggerVisitQuest = async (route: string) => {
-        await updateQuestProgress({ userId: user.uid, actionType: 'visit_page' });
+        await callAuthed(updateQuestProgress, { actionType: 'visit_page' });
         await refreshUserData?.();
     }
 

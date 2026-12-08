@@ -1,6 +1,7 @@
 
 'use server';
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { adminDb } from "@/lib/firebase-admin";
@@ -35,8 +36,11 @@ const actionToQuestMap: Record<QuestActionType, string[]> = {
     create_goal: [], // No quest for this action currently
 };
 
-export async function updateQuestProgress(input: UpdateQuestProgressInput): Promise<UpdateQuestProgressOutput> {
-  return updateQuestProgressFlow(input);
+export async function updateQuestProgress(input: Authed<UpdateQuestProgressInput>): Promise<UpdateQuestProgressOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, questsUpdated: 0 };
+  return updateQuestProgressFlow({ ...rest, userId });
 }
 
 const updateQuestProgressFlow = ai.defineFlow(

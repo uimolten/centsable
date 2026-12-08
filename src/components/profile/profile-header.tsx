@@ -2,6 +2,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,12 +54,12 @@ export function ProfileHeader({ user, onUpdateUser, xpInCurrentLevel, xpToNextLe
 
     setIsLoading(true);
     try {
-      const result = await updateUsername({ userId: user.uid, newUsername: displayName });
+      const result = await callAuthed(updateUsername, { newUsername: displayName });
 
       if (result.success) {
         await onUpdateUser();
         // This was missing before
-        await updateQuestProgress({ userId: user.uid, actionType: 'update_profile' }); 
+        await callAuthed(updateQuestProgress, { actionType: 'update_profile' }); 
         await refreshUserData?.();
         toast({ title: "Username updated successfully!" });
         setIsEditing(false);

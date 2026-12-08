@@ -1,6 +1,7 @@
 
 "use client";
 
+import { callAuthed } from '@/lib/call-authed';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { generateDailyQuests } from '@/ai/flows/generate-daily-quests-flow';
@@ -54,7 +55,7 @@ export function useDailyQuests() {
         setIsLoading(true);
         try {
           // Call the secure backend flow to generate quests.
-          await generateDailyQuests({ userId: user.uid });
+          await callAuthed(generateDailyQuests, {});
           // The AuthProvider's real-time listener will automatically update the quests.
           // We don't need to manually set state here.
         } catch (error) {

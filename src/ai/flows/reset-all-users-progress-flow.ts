@@ -7,7 +7,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { adminDb } from "@/lib/firebase-admin";
-import type { UserData } from '@/types/user';
+import { verifyAdminCaller } from '@/lib/server-auth';
 
 const ResetAllUsersProgressInputSchema = z.object({
   adminUserId: z.string().describe("The UID of the user attempting to run this flow, for verification."),
@@ -22,28 +22,15 @@ const ResetAllUsersProgressOutputSchema = z.object({
 type ResetAllUsersProgressOutput = z.infer<typeof ResetAllUsersProgressOutputSchema>;
 
 /**
- * Verifies if the provided user ID belongs to an admin.
- * Throws an error if the user is not authenticated or not an admin.
+ * The caller is identified from their Firebase ID token (never from a uid the
+ * browser sends), and must have role "admin" on their user document.
  */
-async function verifyAdmin(userId: string) {
-  if (!userId) {
-    throw new Error('Authentication required.');
+export async function resetAllUsersProgress(input: { idToken: string }): Promise<ResetAllUsersProgressOutput> {
+  const adminUserId = await verifyAdminCaller(input.idToken);
+  if (!adminUserId) {
+    return { success: false, usersReset: 0, message: 'Missing or insufficient permissions.' };
   }
-  const userDocRef = adminDb.collection('users').doc(userId);
-  const userDoc = await userDocRef.get();
-
-  if (!userDoc.exists) {
-    throw new Error('User not found.');
-  }
-
-  const userData = userDoc.data() as UserData;
-  if (userData.role !== 'admin') {
-    throw new Error('Missing or insufficient permissions.');
-  }
-}
-
-export async function resetAllUsersProgress(input: ResetAllUsersProgressInput): Promise<ResetAllUsersProgressOutput> {
-  return resetAllUsersProgressFlow(input);
+  return resetAllUsersProgressFlow({ adminUserId });
 }
 
 const resetAllUsersProgressFlow = ai.defineFlow(
@@ -55,10 +42,8 @@ const resetAllUsersProgressFlow = ai.defineFlow(
   },
   async ({ adminUserId }) => {
     try {
-      // 1. Securely verify the user is an admin before doing anything else.
-      await verifyAdmin(adminUserId);
-
-      // 2. If verification passes, proceed with the operation.
+      // The exported wrapper has already verified that adminUserId is an admin.
+      console.log(`Admin ${adminUserId} is resetting all users' progress.`);
       const usersRef = adminDb.collection("users");
       const userDocsSnapshot = await usersRef.get();
 

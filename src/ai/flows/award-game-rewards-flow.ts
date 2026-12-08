@@ -4,6 +4,7 @@
  * @fileOverview A server-side flow for awarding XP and Cents based on minigame performance, with a global daily rate limit.
  */
 
+import { verifyCaller, NOT_SIGNED_IN_MESSAGE, type Authed } from '@/lib/server-auth';
 import { ai } from '@/ai/genkit';
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
@@ -18,8 +19,11 @@ import {
   countClaimsSinceReset,
 } from '@/lib/minigame-rewards';
 
-export async function awardGameRewards(input: AwardGameRewardsInput): Promise<AwardGameRewardsOutput> {
-  return awardGameRewardsFlow(input);
+export async function awardGameRewards(input: Authed<AwardGameRewardsInput>): Promise<AwardGameRewardsOutput> {
+  const { idToken, ...rest } = input;
+  const userId = await verifyCaller(idToken);
+  if (!userId) return { success: false, xpAwarded: 0, centsAwarded: 0, message: NOT_SIGNED_IN_MESSAGE };
+  return awardGameRewardsFlow({ ...rest, userId });
 }
 
 const awardGameRewardsFlow = ai.defineFlow(
