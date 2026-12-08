@@ -9,6 +9,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { LEVEL_THRESHOLDS } from '@/lib/level-config';
 import type { UserData } from '@/types/user';
+import { applyActivity, getAppDayKey } from '@/lib/streak';
 import { AddXpInputSchema, AddXpOutputSchema, type AddXpInput, type AddXpOutput } from '@/types/actions';
 
 export async function addXp(input: AddXpInput): Promise<AddXpOutput> {
@@ -69,6 +70,15 @@ const addXpFlow = ai.defineFlow(
         if (lessonId) {
           updates.completedLessons = FieldValue.arrayUnion(lessonId);
           updates.lessonsCompleted = FieldValue.increment(1);
+
+          // Completing a lesson counts as daily activity for the streak.
+          const streakUpdate = applyActivity(userData, getAppDayKey());
+          if (streakUpdate.changed) {
+            updates.streak = streakUpdate.streak;
+            updates.lastActiveDay = streakUpdate.lastActiveDay;
+            updates.streakFreezes = streakUpdate.streakFreezes;
+            updates.longestStreak = streakUpdate.longestStreak;
+          }
         }
 
         if (leveledUp) {

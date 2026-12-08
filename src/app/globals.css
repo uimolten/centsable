@@ -94,3 +94,115 @@
     background-position: 200% center;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Shop cosmetics: avatar frames & profile banners                     */
+/* ------------------------------------------------------------------ */
+
+.cosmetic-frame {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cosmetic-frame > * { position: relative; z-index: 1; }
+.cosmetic-frame::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: 0;
+}
+
+.cosmetic-frame-default::before { background: hsl(var(--primary)); }
+.cosmetic-frame-default { box-shadow: 0 0 20px hsl(var(--primary) / 0.5); }
+
+.cosmetic-frame-emerald::before { background: linear-gradient(135deg, #86efac, #16a34a 50%, #4ade80); }
+.cosmetic-frame-emerald { box-shadow: 0 0 22px rgba(74, 222, 128, 0.6); }
+
+.cosmetic-frame-silver::before { background: linear-gradient(135deg, #fafafa, #71717a 40%, #e4e4e7 55%, #52525b 80%, #d4d4d8); }
+.cosmetic-frame-silver { box-shadow: 0 0 14px rgba(228, 228, 231, 0.35); }
+
+.cosmetic-frame-gold::before { background: linear-gradient(135deg, #fef3c7, #f59e0b 35%, #fde68a 50%, #b45309 75%, #fcd34d); }
+.cosmetic-frame-gold { box-shadow: 0 0 24px rgba(250, 204, 21, 0.55); }
+
+.cosmetic-frame-neon::before {
+  background: conic-gradient(#22d3ee, #a855f7, #ec4899, #22d3ee);
+  animation: cosmetic-spin 2.5s linear infinite;
+}
+.cosmetic-frame-neon { animation: cosmetic-neon-glow 1.6s ease-in-out infinite; }
+
+.cosmetic-frame-inferno::before {
+  background: conic-gradient(#facc15, #f97316, #dc2626, #f97316, #facc15);
+  animation: cosmetic-spin 1.6s linear infinite;
+}
+.cosmetic-frame-inferno { animation: cosmetic-fire-glow 0.9s ease-in-out infinite alternate; }
+
+.cosmetic-frame-diamond::before {
+  background: conic-gradient(#e0f2fe, #a5f3fc, #f5d0fe, #ffffff, #bae6fd, #ddd6fe, #e0f2fe);
+  animation: cosmetic-spin 4s linear infinite;
+}
+.cosmetic-frame-diamond { box-shadow: 0 0 26px rgba(224, 242, 254, 0.6), 0 0 50px rgba(196, 181, 253, 0.3); }
+
+@keyframes cosmetic-spin { to { transform: rotate(360deg); } }
+@keyframes cosmetic-neon-glow {
+  0%, 100% { box-shadow: 0 0 16px rgba(34, 211, 238, 0.55), 0 0 32px rgba(168, 85, 247, 0.25); }
+  50% { box-shadow: 0 0 26px rgba(236, 72, 153, 0.65), 0 0 48px rgba(168, 85, 247, 0.4); }
+}
+@keyframes cosmetic-fire-glow {
+  from { box-shadow: 0 0 16px rgba(249, 115, 22, 0.5); }
+  to { box-shadow: 0 0 30px rgba(239, 68, 68, 0.7), 0 -6px 30px rgba(250, 204, 21, 0.35); }
+}
+
+.cosmetic-banner-midnight {
+  background-color: #0a1020;
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.12) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(59, 130, 246, 0.35), transparent 70%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+}
+
+.cosmetic-banner-bull {
+  background-color: #04140b;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpolyline fill='none' stroke='%234ade80' stroke-opacity='0.55' stroke-width='3' points='0,110 40,95 70,100 110,70 140,78 180,52 210,60 250,35 290,42 330,18 370,24 400,4'/%3E%3Cpolyline fill='none' stroke='%234ade80' stroke-opacity='0.2' stroke-width='2' points='0,118 50,108 90,112 130,90 170,96 210,74 250,80 290,58 340,64 400,30'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 80% 0%, rgba(74, 222, 128, 0.35), transparent 65%);
+  background-size: 100% 70%, 100% 100%;
+  background-position: bottom, center;
+  background-repeat: no-repeat;
+}
+
+.cosmetic-banner-sunset {
+  background-image: linear-gradient(160deg, #f59e0b 0%, #f97316 25%, #db2777 60%, #4c1d95 100%);
+}
+
+.cosmetic-banner-aurora {
+  background-image: linear-gradient(120deg, #052e2b, #0e7490, #4ade80, #7c3aed, #0e7490, #052e2b);
+  background-size: 300% 300%;
+  animation: cosmetic-aurora 10s ease-in-out infinite;
+}
+@keyframes cosmetic-aurora {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.cosmetic-banner-vault {
+  background-image:
+    linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(251, 191, 36, 0.0) 0 58px, rgba(120, 53, 15, 0.55) 58px 62px),
+    linear-gradient(180deg, #fde68a, #f59e0b 45%, #b45309);
+  background-size: 250% 100%, 100% 100%, 100% 100%;
+  animation: cosmetic-shine 4s ease-in-out infinite;
+}
+@keyframes cosmetic-shine {
+  0% { background-position: 120% 0, 0 0, 0 0; }
+  60%, 100% { background-position: -120% 0, 0 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-frame::before,
+  .cosmetic-frame-neon,
+  .cosmetic-frame-inferno,
+  .cosmetic-banner-aurora,
+  .cosmetic-banner-vault { animation: none !important; }
+}

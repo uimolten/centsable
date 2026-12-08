@@ -8,6 +8,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { adminDb } from "@/lib/firebase-admin";
 import type { UserData, GameSummary } from '@/types/user';
+import { applyActivity, getAppDayKey } from '@/lib/streak';
 
 const SaveGameSummaryInputSchema = z.object({
   userId: z.string().describe('The UID of the user to update.'),
@@ -58,11 +59,23 @@ const saveGameSummaryFlow = ai.defineFlow(
         updatedGameData.bestAttempt = newSummary;
       }
 
+      // Finishing a minigame round counts as daily activity for the streak.
+      const streakUpdate = applyActivity(userData, getAppDayKey());
+      const streakFields = streakUpdate.changed
+        ? {
+            streak: streakUpdate.streak,
+            lastActiveDay: streakUpdate.lastActiveDay,
+            streakFreezes: streakUpdate.streakFreezes,
+            longestStreak: streakUpdate.longestStreak,
+          }
+        : {};
+
       await userDocRef.set({
         gameSummaries: {
           ...gameSummaries,
           [gameId]: updatedGameData
-        }
+        },
+        ...streakFields,
       }, { merge: true });
       
       return { success: true };

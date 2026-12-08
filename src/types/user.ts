@@ -16,6 +16,9 @@ export interface GameSummary {
   initialBudget?: number;
 }
 
+export type CosmeticSlot = 'avatar' | 'frame' | 'banner' | 'title';
+export type EquippedCosmetics = Partial<Record<CosmeticSlot, string | null>>;
+
 export interface UserData {
   uid: string;
   email: string;
@@ -26,6 +29,15 @@ export interface UserData {
   level: number;
   cents: number;
   streak: number;
+  /** App day (yyyy-MM-dd, 5 AM Pacific reset) of the last lesson/minigame activity. */
+  lastActiveDay?: string | null;
+  longestStreak?: number;
+  /** Streak freezes owned; each one protects the streak for one missed day. */
+  streakFreezes?: number;
+  /** IDs of shop cosmetics the user owns. */
+  ownedItems?: string[];
+  /** Equipped cosmetic per slot. */
+  equipped?: EquippedCosmetics;
   lessonsCompleted: number;
   achievements: string[];
   completedLessons: string[];

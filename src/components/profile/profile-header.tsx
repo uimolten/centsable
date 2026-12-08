@@ -3,7 +3,6 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -14,7 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { updateUsername } from '@/ai/flows/update-username-flow';
 import { updateQuestProgress } from '@/ai/flows/update-quest-progress-flow';
 import { useAuth } from '@/hooks/use-auth';
-import { Logo } from '../logo';
+import Link from 'next/link';
+import { CosmeticAvatar, CosmeticBanner, CosmeticTitle } from '@/components/cosmetics/cosmetics';
 
 interface ProfileHeaderProps {
   user: UserData;
@@ -94,18 +94,20 @@ export function ProfileHeader({ user, onUpdateUser, xpInCurrentLevel, xpToNextLe
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="flex flex-col items-center text-center gap-4 p-8 bg-card/30 backdrop-blur-lg border border-border/10 rounded-2xl"
+      className="relative overflow-hidden flex flex-col items-center text-center gap-4 p-8 bg-card/30 backdrop-blur-lg border border-border/10 rounded-2xl"
     >
-      <div className="relative">
-        <Avatar className="h-32 w-32 mb-4 border-4 border-primary shadow-glow">
-          <AvatarImage src={user.photoURL ?? ''} alt={user.displayName ?? 'User'} />
-          <AvatarFallback className="text-4xl bg-muted">
-            <Logo className="scale-150" />
-          </AvatarFallback>
-        </Avatar>
+      <CosmeticBanner bannerId={user.equipped?.banner} />
+      <div className="relative mb-2 group">
+        <CosmeticAvatar equipped={user.equipped} photoURL={user.photoURL} name={user.displayName} size="lg" />
+        <Link
+          href="/shop"
+          className="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-full bg-background/90 border border-border/20 px-3 py-0.5 text-xs font-semibold text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity hover:text-primary"
+        >
+          Customize
+        </Link>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="relative flex items-center gap-2">
         {!isEditing ? (
           <h1 className="text-4xl font-bold font-headline">{displayName || user.email}</h1>
         ) : (
@@ -130,7 +132,9 @@ export function ProfileHeader({ user, onUpdateUser, xpInCurrentLevel, xpToNextLe
         )}
       </div>
 
-      <div className="w-full max-w-md">
+      <CosmeticTitle titleId={user.equipped?.title} className="relative -mt-2" />
+
+      <div className="relative w-full max-w-md">
         <div className="flex justify-between items-center text-sm font-semibold text-muted-foreground mb-1">
           <span>Level {user.level}</span>
           <span>{xpInCurrentLevel} / {xpToNextLevel} XP</span>

@@ -75,7 +75,11 @@ export default function MinigamesPage() {
                       <game.icon className="w-8 h-8" />
                     </div>
                     <div className="flex-grow">
-                      <CardTitle className={cn("text-xl", !isUnlocked && "text-muted-foreground")}>{game.title}</CardTitle>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <CardTitle className={cn("text-xl", !isUnlocked && "text-muted-foreground")}>{game.title}</CardTitle>
+                        {game.isNew && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground">New</span>}
+                        {game.tag && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border border-primary/50 text-primary">{game.tag}</span>}
+                      </div>
                       <CardDescription className={cn("text-base", isUnlocked ? "text-muted-foreground" : "text-muted-foreground/80")}>
                         {game.description}
                       </CardDescription>
