@@ -20,7 +20,7 @@ import {
 import { CosmeticAvatar, CosmeticBanner, CosmeticTitle } from '@/components/cosmetics/cosmetics';
 import { SHOP_ITEMS, RARITY_STYLES, STREAK_FREEZE_ID, getShopItem, type ShopItem, type ShopCategory } from '@/data/shop-items';
 import { purchaseShopItem, equipShopItem } from '@/ai/flows/shop-flow';
-import { MAX_STREAK_FREEZES, getAppDayKey, getDisplayStreak } from '@/lib/streak';
+import { MAX_STREAK_FREEZES, getAppDayKey, getBestStreak, getDisplayStreak } from '@/lib/streak';
 import { playClickSound, playCorrectSound } from '@/lib/audio-utils';
 import type { EquippedCosmetics, UserData } from '@/types/user';
 
@@ -29,6 +29,13 @@ const CATEGORIES: { id: Exclude<ShopCategory, 'power-up'>; label: string; icon: 
   { id: 'frame', label: 'Frames', icon: Frame },
   { id: 'banner', label: 'Banners', icon: ImageIcon },
   { id: 'title', label: 'Titles', icon: Tag },
+];
+
+type ItemFilter = 'all' | 'new' | 'owned';
+const FILTERS: { id: ItemFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'new', label: 'New' },
+  { id: 'owned', label: 'Owned' },
 ];
 
 function ItemPreview({ item }: { item: ShopItem }) {
@@ -76,6 +83,7 @@ export default function ShopPage() {
   const [previewing, setPreviewing] = useState<ShopItem | null>(null);
   const [confirming, setConfirming] = useState<ShopItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ItemFilter>('all');
 
   useEffect(() => {
     if (!loading && !user) router.push('/auth');
@@ -100,6 +108,9 @@ export default function ShopPage() {
   const freezeItem = getShopItem(STREAK_FREEZE_ID)!;
   const freezes = userData.streakFreezes ?? 0;
   const streakInfo = getDisplayStreak(userData, getAppDayKey());
+  const bestStreak = getBestStreak(userData);
+  const matchesFilter = (item: ShopItem) =>
+    filter === 'all' || (filter === 'new' ? !!item.isNew : owned.has(item.id));
 
   const buy = async (item: ShopItem) => {
     setConfirming(null);
@@ -140,6 +151,7 @@ export default function ShopPage() {
     const isOwned = owned.has(item.id);
     const isEquipped = !!item.slot && equipped[item.slot] === item.id;
     const levelLocked = !!item.minLevel && userData.level < item.minLevel;
+    const streakLocked = !!item.minStreak && bestStreak < item.minStreak;
     const affordable = userData.cents >= item.price;
 
     if (isOwned) {
@@ -151,6 +163,13 @@ export default function ShopPage() {
     }
     if (levelLocked) {
       return <Button variant="outline" className="w-full" disabled><Lock className="mr-1.5 h-4 w-4" />Level {item.minLevel}</Button>;
+    }
+    if (streakLocked) {
+      return (
+        <Button variant="outline" className="w-full" disabled aria-label={`Needs a ${item.minStreak}-day streak. Your best is ${bestStreak}.`}>
+          <Flame className="mr-1.5 h-4 w-4 text-orange-400" />{bestStreak}/{item.minStreak}-day streak
+        </Button>
+      );
     }
     return (
       <Button className={cn('w-full', affordable && 'shadow-glow')} disabled={busy || !affordable} onClick={() => { playClickSound(); setConfirming(item); }}>
@@ -246,16 +265,46 @@ export default function ShopPage() {
         <Tabs defaultValue="avatar" onValueChange={() => setPreviewing(null)}>
           <TabsList className="w-full grid grid-cols-4 h-auto bg-card/50 border border-border/10">
             {CATEGORIES.map(c => (
-              <TabsTrigger key={c.id} value={c.id} className="py-2 gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger key={c.id} value={c.id} className="group py-2 gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <c.icon className="h-4 w-4 hidden sm:block" />{c.label}
+                {SHOP_ITEMS.some(i => i.category === c.id && i.isNew && !owned.has(i.id)) && (
+                  <>
+                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary group-data-[state=active]:bg-primary-foreground" />
+                    <span className="sr-only">(new items)</span>
+                  </>
+                )}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          {CATEGORIES.map(c => (
-            <TabsContent key={c.id} value={c.id} className="mt-6">
+          <div className="mt-4 flex items-center gap-2" role="group" aria-label="Filter items">
+            {FILTERS.map(f => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={filter === f.id}
+                onClick={() => { playClickSound(); setFilter(f.id); }}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                  filter === f.id ? 'border-primary bg-primary/15 text-primary' : 'border-border/20 text-muted-foreground hover:text-foreground hover:border-border/40',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {CATEGORIES.map(c => {
+            const items = SHOP_ITEMS.filter(i => i.category === c.id && matchesFilter(i));
+            return (
+            <TabsContent key={c.id} value={c.id} className="mt-4">
+              {items.length === 0 && (
+                <Card className="p-8 text-center text-muted-foreground bg-card/40 border-dashed border-border/20">
+                  {filter === 'owned' ? `You don't own any ${c.label.toLowerCase()} yet.` : `No new ${c.label.toLowerCase()} right now.`}
+                </Card>
+              )}
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {SHOP_ITEMS.filter(i => i.category === c.id).map((item, idx) => {
+                {items.map((item, idx) => {
                   const rarity = RARITY_STYLES[item.rarity];
                   const isEquipped = !!item.slot && equipped[item.slot] === item.id;
                   const isOwned = owned.has(item.id);
@@ -271,7 +320,10 @@ export default function ShopPage() {
                         onClick={() => setPreviewing(item)}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className={cn('text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border', rarity.text, rarity.border, rarity.bg)}>{rarity.label}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className={cn('text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border', rarity.text, rarity.border, rarity.bg)}>{rarity.label}</span>
+                            {item.isNew && <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary text-primary-foreground">New</span>}
+                          </div>
                           {isOwned && <span className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1"><Check className="h-3 w-3" />Owned</span>}
                         </div>
                         <div className="flex items-center justify-center min-h-[88px]"><ItemPreview item={item} /></div>
@@ -286,7 +338,8 @@ export default function ShopPage() {
                 })}
               </div>
             </TabsContent>
-          ))}
+            );
+          })}
         </Tabs>
       </div>
 

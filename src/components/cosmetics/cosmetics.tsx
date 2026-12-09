@@ -59,18 +59,24 @@ export function CosmeticBanner({ bannerId, className }: { bannerId?: string | nu
   );
 }
 
-/** The equipped title shown under a username. */
+const TITLE_STYLES = {
+  common: 'border-primary/40 bg-primary/10 text-primary',
+  rare: 'border-sky-400/50 bg-sky-400/10 text-sky-300',
+  epic: 'border-purple-400/50 bg-purple-500/15 text-purple-200 shadow-[0_0_14px_rgba(168,85,247,0.35)]',
+  legendary: 'border-yellow-400/60 bg-yellow-400/10 text-yellow-300 shadow-[0_0_16px_rgba(250,204,21,0.3)]',
+} as const;
+
+/** The equipped title shown under a username, styled by rarity. */
 export function CosmeticTitle({ titleId, className }: { titleId?: string | null; className?: string }) {
   const title = getShopItem(titleId);
   if (!title?.titleText) return null;
-  const legendary = title.rarity === 'legendary';
   return (
     <span className={cn(
       'inline-flex items-center rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-widest border',
-      legendary ? 'border-yellow-400/60 bg-yellow-400/10 text-yellow-300' : 'border-primary/40 bg-primary/10 text-primary',
+      TITLE_STYLES[title.rarity],
       className,
     )}>
-      {title.titleText}
+      <span className={cn(title.rarity === 'legendary' && 'cosmetic-title-shimmer')}>{title.titleText}</span>
     </span>
   );
 }

@@ -102,3 +102,11 @@ export function getDisplayStreak(state: StreakState, todayKey: string): { streak
   }
   return { streak: 0, status: 'broken', freezesNeeded: missed };
 }
+
+/**
+ * The best streak a player has ever reached. Streak-locked shop items use this,
+ * so an item stays unlocked after a streak ends.
+ */
+export function getBestStreak(state: { streak?: number; longestStreak?: number }): number {
+  return Math.max(state.streak ?? 0, state.longestStreak ?? 0);
+}

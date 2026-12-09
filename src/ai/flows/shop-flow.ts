@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
 import { getShopItem, STREAK_FREEZE_ID } from '@/data/shop-items';
-import { MAX_STREAK_FREEZES } from '@/lib/streak';
+import { MAX_STREAK_FREEZES, getBestStreak } from '@/lib/streak';
 import { getLevelFromXP } from '@/lib/level-config';
 import type { UserData, CosmeticSlot } from '@/types/user';
 
@@ -63,6 +63,9 @@ const purchaseShopItemFlow = ai.defineFlow(
 
         if (item.minLevel && getLevelFromXP(data.xp ?? 0) < item.minLevel) {
           return { success: false, message: `Reach level ${item.minLevel} to unlock ${item.name}.` };
+        }
+        if (item.minStreak && getBestStreak(data) < item.minStreak) {
+          return { success: false, message: `Reach a ${item.minStreak}-day streak to unlock ${item.name}.` };
         }
         if (cents < item.price) {
           return { success: false, message: `You need ${item.price - cents} more Cents.` };
